@@ -1,21 +1,23 @@
 # 每日练习
 
-把口算、拼音、中译英三个训练工具整合为一个单页 PWA，面向幼小衔接 / 中小学阶段儿童，手机、平板优先。
+把口算、拼音、笔顺、中译英四个训练工具整合为一个单页 PWA，面向幼小衔接 / 中小学阶段儿童，手机、平板优先。
 
 ## 功能
 
-首页选择科目 → 选择难度 → 开始答题 → 结算 → 订正错题。三科各自保留原有题数、时限、难度、判题和订正逻辑：
+首页选择科目 → 选择难度 → 开始答题 → 结算 → 订正错题。四科各自保留原有题数、时限、难度、判题和订正逻辑：
 
 | 科目 | 题数 | 时限 | 难度 |
 |------|------|------|------|
-| 口算 | 20 | 10 分钟 | 10/20/50 以内 × 进位/不进位，共 6 档 |
-| 拼音 | 10 | 10 分钟 | 一二年级 1600 / 小学 3000 / 常用 3500 / 规范 8105，共 4 档 |
-| 中译英 | 20 | 10 分钟 | 小学低年级 / 小学高年级 / 初中，共 3 档（看中文选英文） |
+| 口算 | 20 | 2 分钟 | 10/20/50 以内 × 进位/不进位，共 6 档 |
+| 拼音 | 10 | 2 分钟 | 一二年级 1600 / 小学 3000 / 常用 3500 / 规范 8105，共 4 档 |
+| 笔顺 | 10 | 5 分钟 | 一年级 467 字（≤10 笔）/ 一至二年级 1897 字 / 一至三年级 2074 字，共 3 档 |
+| 中译英 | 20 | 1 分 30 秒 | 小学低年级 / 小学高年级 / 初中，共 3 档（看中文选英文） |
 
 - 口算：九宫格数字键盘，支持退格、回车提交。
 - 拼音：26 键全键盘，`v` 键输入 `ü`；声调可拖拽到元音上，也可点选声调再点元音；多音字任一标准读音均判对，支持轻声。
+- 笔顺：分一年级 / 一至二年级 / 一至三年级三个难度，一年级只从 10 笔及以下的字中抽题。屏幕中间显示整字，下方按笔画数显示可点击的笔画卡片；按正确笔顺依次点击，选满后「确认」提交。答题过程中不提示对错，全部完成后统一结算；支持撤销、清空，点击已选卡片可取消。
 - 中译英：三选一，中文题目与选项均可朗读，显示中文拼音提示。
-- 三科均支持错题订正，答对才进入下一题，订正不改变原成绩。
+- 四科均支持错题订正，答对才进入下一题，订正不改变原成绩。
 - 答题页左上角可二次确认退出测试，返回主界面，不保存本次成绩。
 - 每科开始测试时播放 Ready → Go! 开场动画与语音（系统 TTS），Go 播报结束后才开始计时。
 - 结算时按成绩随机显示鼓励大字，并播放对应的预录制语音（全对 / 错 1 题 / 错 2 题以上）；超时档改用系统 TTS 播报。
@@ -26,11 +28,13 @@
 
 ```
 DailyPractice/
-├── index.html                 # 统一外壳 + 三科逻辑（内联 CSS/JS）
+├── index.html                 # 统一外壳 + 四科逻辑（内联 CSS/JS）
 ├── data/
 │   ├── pinyin-data.js         # 8105 字读音 + 4 档字表（来自 PinyinQuiz）
 │   ├── pinyin-words.js        # 汉字常见组词（来自 PinyinQuiz）
-│   └── en-words.js            # 课标英语词汇表（来自 WordQuiz2）
+│   ├── en-words.js            # 课标英语词汇表（来自 WordQuiz2）
+│   ├── stroke-data.js         # 一至三年级 2074 字的笔画路径 + 三档难度字表（约 3.6MB）
+│   └── STROKE_DATA_LICENSE.txt  # 笔画数据的 Arphic Public License
 ├── manifest.webmanifest       # PWA 元信息
 ├── sw.js                      # Service Worker（离线缓存）
 ├── Changelog.md               # 版本改动记录
@@ -41,7 +45,7 @@ DailyPractice/
 └── README.md
 ```
 
-数据文件通过 `<script src>` 加载，`file://` 双击打开也能正常使用；PWA 相关能力（离线缓存、添加到主屏幕）需要 HTTP(S)。
+数据文件通过 `<script src>` 加载，`file://` 双击打开也能正常使用；其中 `stroke-data.js` 约 3.6MB（HTTP 下 gzip 后约 1.6MB），首次加载会稍慢，之后由 Service Worker 缓存。PWA 相关能力（离线缓存、添加到主屏幕）需要 HTTP(S)。
 
 ## 本地预览
 
@@ -62,7 +66,7 @@ python3 -m http.server 8000
 
 ## 版本管理
 
-当前版本 **1.2.0**，显示在首页右下角，定义于 [index.html](index.html) 的 `APP_VERSION`。
+当前版本 **2.2.0**，显示在首页右下角，定义于 [index.html](index.html) 的 `APP_VERSION`。
 
 版本号遵循 Semantic Versioning，完整规则见 [Changelog.md](Changelog.md)：
 
@@ -70,7 +74,7 @@ python3 -m http.server 8000
 - **MINOR**：功能变化。
 - **MAJOR**：仅在明确要求时更新。
 
-每次改动按上述规则确定新版本号，然后同步更新 `APP_VERSION`、`CACHE_VERSION`，并在 Changelog 记录改动。同一版本内的小迭代可用 `v1.1.2-2` 形式的缓存版本强制刷新，界面版本保持不变。
+每次改动按上述规则确定新版本号，然后同步更新 `APP_VERSION`、`CACHE_VERSION`，并在 Changelog 记录改动。同一版本内的小迭代可用 `v2.2.0-2` 形式的缓存版本强制刷新，界面版本保持不变。
 
 ### 开发测试面板
 
@@ -79,7 +83,8 @@ python3 -m http.server 8000
 ## 数据与旧版兼容
 
 - 拼音数据由 PinyinQuiz 原样复制；英语词汇由 WordQuiz2 原样复制。更新数据时覆盖对应文件并自增缓存版本。
-- 历史记录 key：`calcquiz_history`、`pinyinquiz_history`、`wordquiz2_history`。前三者与旧应用相同，部署在同一 GitHub Pages 域名下时旧记录会自动显示。旧口算记录使用 `difficulty` 字段，新版读取时兼容 `level || difficulty`。
+- 笔顺字库：部编版小学语文一至三年级生字表（[字帖365](https://tianzige365.com/shengzi/index.html) 公开整理）与项目原有一二年级字表（`PINYIN_LEVELS.l1`）合并去重，共 2074 字；按年级拆成三档：一年级 467 字（只保留 10 笔及以下）、一至二年级 1897 字、一至三年级 2074 字。笔画路径来自 Make Me a Hanzi / `hanzi-writer-data` 2.0.1，按 Arphic Public License 分发，许可证见 `data/STROKE_DATA_LICENSE.txt`。更新笔画数据时覆盖 `data/stroke-data.js`，保留 `window.STROKE_POOL`、`window.STROKE_LEVELS` 与 `window.STROKE_DB` 三个全局变量结构即可。
+- 历史记录 key：`calcquiz_history`、`pinyinquiz_history`、`strokequiz_history`、`wordquiz2_history`。其中 `calcquiz_history`、`pinyinquiz_history`、`wordquiz2_history` 与旧应用相同，部署在同一 GitHub Pages 域名下时旧记录会自动显示；`strokequiz_history` 为 2.0.0 新增。旧口算记录使用 `difficulty` 字段，新版读取时兼容 `level || difficulty`。
 - 原三个目录（CalcQuiz / PinyinQuiz / WordQuiz2）保持不动，可继续独立使用。
 
 ## 说明
@@ -88,4 +93,5 @@ python3 -m http.server 8000
 - 结算语音靠首次点击预解锁播放，超时档不播录音而走系统 TTS；两者都不可用时界面照常显示，不会卡住流程。
 - 英语模块保持 WordQuiz2 的「看中文选英文」方向，而非 WordQuiz 第一版需求文档中的「看英文选中文」。
 - 拼音订正答错时沿用原版行为：保留已输入内容并抖动提示，便于修改，不直接显示正确答案。
+- 笔顺测试每次从当前难度字库中随机抽取 10 个不重复的字（一年级 467 字、一至二年级 1897 字、一至三年级 2074 字）；单题按标准笔顺逐笔判定，答题过程中只显示选中状态，确认后才进入下一题，不提示对错。
 - `index.html` 暴露了 `window.__daily` 测试钩子，供自动化测试读取当前会话状态，不影响正常使用。

@@ -34,6 +34,10 @@
     --accent: #0d9488; --accent-d: #0f766e;
     --bg: #f0fdfa; --soft: #f0fdfa; --soft-line: #ccfbf1;
   }
+  body[data-subject="stroke"] {
+    --accent: #ec4899; --accent-d: #db2777;
+    --bg: #fdf2f8; --soft: #fce7f3; --soft-line: #fbcfe8;
+  }
   html, body { margin: 0; padding: 0; min-height: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
@@ -84,6 +88,8 @@
     transition: transform .05s;
   }
   .btn:active { background: var(--accent-d); transform: scale(.98); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn:disabled:active { transform: none; background: var(--accent); }
   .btn.secondary { background: #fff; color: var(--accent-d); border: 2px solid var(--accent); }
   .btn.secondary:active { background: var(--soft); }
   .link { background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 12px; }
@@ -114,6 +120,7 @@
   }
   .subject-card.calc .subject-icon { background: linear-gradient(135deg, #60a5fa, #2563eb); }
   .subject-card.pinyin .subject-icon { background: linear-gradient(135deg, #34d399, #059669); }
+  .subject-card.stroke .subject-icon { background: linear-gradient(135deg, #f472b6, #db2777); }
   .subject-card.word .subject-icon { background: linear-gradient(135deg, #2dd4bf, #0f766e); }
   .subject-main { display: flex; flex-direction: column; min-width: 0; }
   .subject-name { font-size: 20px; font-weight: 700; }
@@ -283,6 +290,68 @@
   }
   .opt-speak:active { background: var(--soft-line); }
 
+  /* ---- stroke ---- */
+  .stroke-body { justify-content: center; gap: 10px; }
+  .stroke-char {
+    position: relative; flex-shrink: 0;
+    width: min(46vw, 196px); aspect-ratio: 1 / 1;
+    background: #fff; border: 1px solid var(--soft-line);
+    border-radius: 16px; padding: 6px;
+    box-shadow: 0 4px 14px rgba(15,23,42,.05);
+  }
+  .stroke-char::before, .stroke-char::after {
+    content: ''; position: absolute; z-index: 0;
+    background: var(--soft-line); opacity: .6; pointer-events: none;
+  }
+  .stroke-char::before { left: 50%; top: 10%; bottom: 10%; width: 1px; }
+  .stroke-char::after { top: 50%; left: 10%; right: 10%; height: 1px; }
+  .stroke-svg { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
+  .stroke-svg .s { fill: #dde3ea; transition: fill .12s; }
+  .stroke-svg .s.picked { fill: var(--accent); }
+  .stroke-hint { font-size: 13px; color: var(--muted); text-align: center; }
+  .stroke-progress {
+    font-size: 13px; font-weight: 700; color: var(--accent-d);
+    font-variant-numeric: tabular-nums; min-height: 18px;
+  }
+  .stroke-tiles {
+    width: 100%; display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center; align-content: flex-start;
+    max-height: 34vh; overflow-y: auto; padding: 4px 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .stroke-tiles.dense { gap: 6px; }
+  .stroke-tiles.dense .stroke-tile { width: 50px; height: 50px; }
+  .stroke-tile {
+    position: relative; width: 60px; height: 60px; padding: 2px;
+    border: 2px solid var(--soft-line); border-radius: 11px;
+    background: #fff; cursor: pointer; touch-action: manipulation;
+    transition: border-color .1s, background .1s, transform .05s;
+  }
+  .stroke-tile:active { transform: scale(.94); }
+  .stroke-tile svg { width: 100%; height: 100%; display: block; }
+  .stroke-tile .s-ghost { fill: #e8edf3; }
+  .stroke-tile .s-target { fill: var(--accent); }
+  .stroke-tile .n {
+    position: absolute; top: -7px; right: -7px;
+    min-width: 19px; height: 19px; padding: 0 4px; border-radius: 999px;
+    background: var(--accent); color: #fff;
+    font-size: 11px; font-weight: 700; line-height: 19px; text-align: center;
+    display: none; box-shadow: 0 1px 4px rgba(219,39,119,.35);
+  }
+  .stroke-tile.picked { border-color: var(--accent); background: var(--soft); }
+  .stroke-tile.picked .s-target { fill: var(--accent-d); }
+  .stroke-tile.picked .n { display: block; }
+  .stroke-actions { display: flex; align-items: stretch; gap: 8px; width: 100%; }
+  .stroke-act {
+    flex: 0 0 66px; border: 1px solid var(--soft-line); border-radius: 12px;
+    background: #fff; color: var(--accent-d); font-size: 14px; font-weight: 600;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .stroke-act:active { background: var(--soft); }
+  .stroke-act:disabled { opacity: .4; }
+  .stroke-actions .btn { flex: 1; padding: 13px; font-size: 17px; }
+  .stroke-actions .btn:disabled { opacity: .4; }
+
   /* ---- result ---- */
   .result-cheer {
     position: relative; z-index: 2;
@@ -306,10 +375,10 @@
     padding: 13px 18px; background: #f9fafb; border-radius: 12px; font-size: 17px;
     opacity: 0;
   }
-  .result-reveal .result-stat:nth-child(2) { animation: statIn .45s .45s both; }
-  .result-reveal .result-stat:nth-child(3) { animation: statIn .45s .70s both; }
-  .result-reveal .result-stat:nth-child(4) { animation: statIn .45s .95s both; }
-  .result-reveal .result-stat:nth-child(5) { animation: statIn .45s 1.20s both; }
+  .result-reveal .result-stat:nth-child(3) { animation: statIn .45s .45s both; }
+  .result-reveal .result-stat:nth-child(4) { animation: statIn .45s .70s both; }
+  .result-reveal .result-stat:nth-child(5) { animation: statIn .45s .95s both; }
+  .result-reveal .result-stat:nth-child(6) { animation: statIn .45s 1.20s both; }
   @keyframes statIn {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
@@ -322,7 +391,7 @@
     position: relative; z-index: 2;
     display: flex; flex-direction: column; gap: 10px; margin-top: 16px; opacity: 0;
   }
-  .result-reveal .result-actions { animation: statIn .5s 1.45s both; }
+  .result-reveal .result-actions { animation: statIn .5s 1.70s both; }
 
   /* 全对烟花：显示在成绩条目上方，鼓励语和按钮保持在上层 */
   #view-result { position: relative; }
@@ -352,6 +421,34 @@
     55% { opacity: 1; transform: scale(1.08) translateY(0); }
     100% { transform: scale(1) translateY(0); }
   }
+
+  /* ---- in-app confirm（替代原生 confirm，兼容内嵌预览 / 沙箱） ---- */
+  .confirm-overlay {
+    position: fixed; inset: 0; z-index: 600;
+    background: rgba(15,23,42,.38);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .confirm-box {
+    width: 100%; max-width: 320px; background: #fff;
+    border-radius: 18px; padding: 22px 20px 16px;
+    box-shadow: 0 18px 50px rgba(15,23,42,.22);
+    animation: confirmIn .18s ease both;
+  }
+  @keyframes confirmIn {
+    from { transform: translateY(10px) scale(.96); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  .confirm-text { font-size: 16px; line-height: 1.55; text-align: center; margin-bottom: 18px; }
+  .confirm-actions { display: flex; gap: 10px; }
+  .confirm-btn {
+    flex: 1; border: none; border-radius: 12px; padding: 12px;
+    font-size: 16px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+  }
+  .confirm-btn.cancel { background: #f3f4f6; color: #4b5563; }
+  .confirm-btn.cancel:active { background: #e5e7eb; }
+  .confirm-btn.ok { background: var(--wrong); color: #fff; }
+  .confirm-btn.ok:active { background: #dc2626; }
 
   /* ---- dev test panel ---- */
   .dev-overlay {
@@ -398,6 +495,7 @@
   @media (prefers-reduced-motion: reduce) {
     .start-word.pop { animation: none; }
     .dev-sheet { animation: none; }
+    .confirm-box { animation: none; }
     .result-reveal .result-cheer,
     .result-reveal .result-stat,
     .result-reveal .result-actions { animation: none; opacity: 1; transform: none; }
@@ -407,6 +505,15 @@
     .kb-key { height: 40px; }
     .key { min-height: 56px; }
     .calc-q { font-size: 44px; }
+    .stroke-char { width: min(38vw, 156px); }
+    .stroke-tile { width: 52px; height: 52px; }
+    .stroke-tiles { max-height: 30vh; }
+    .result-cheer { font-size: clamp(24px, 8vw, 32px); padding-bottom: 4px; }
+    .result-box { gap: 6px; }
+    .result-stat { padding: 8px 14px; font-size: 15px; }
+    .result-stat .value { font-size: 22px; }
+    .result-actions { margin-top: 8px; gap: 8px; }
+    .result-actions .btn { padding: 11px; font-size: 16px; }
   }
   @media (min-height: 800px) {
     body { align-items: center; padding: 24px 0; }
@@ -416,6 +523,7 @@
       box-shadow: 0 10px 40px rgba(0,0,0,.08);
     }
     .pinyin-body .char { font-size: 104px; }
+    .stroke-char { width: min(48vw, 220px); }
   }
 </style>
 </head>
@@ -431,7 +539,7 @@
   <!-- Home: subject select -->
   <section id="view-home" class="view">
     <div class="home-title">每日练习</div>
-    <div class="home-sub">口算 · 拼音 · 英语，每天进步一点点</div>
+    <div class="home-sub">口算 · 拼音 · 笔顺 · 英语，每天进步一点点</div>
     <div class="subject-list" id="subject-list"></div>
     <div class="home-foot">
       <span>选择一科开始今天的练习</span>
@@ -499,6 +607,17 @@
 </div>
 <div id="ghost"></div>
 
+<!-- 应用内确认弹层：避免原生 confirm 在沙箱 / 内嵌预览中被静默拦截 -->
+<div class="confirm-overlay" id="confirm-overlay" hidden>
+  <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+    <div class="confirm-text" id="confirm-text"></div>
+    <div class="confirm-actions">
+      <button type="button" class="confirm-btn cancel" id="confirm-cancel">取消</button>
+      <button type="button" class="confirm-btn ok" id="confirm-ok">确定</button>
+    </div>
+  </div>
+</div>
+
 <!-- 开发调试：结算效果测试面板 -->
 <div class="dev-overlay" id="dev-overlay" hidden>
   <div class="dev-sheet" role="dialog" aria-modal="true" aria-label="结算测试">
@@ -540,6 +659,7 @@
 <script src="data/pinyin-data.js"></script>
 <script src="data/pinyin-words.js"></script>
 <script src="data/en-words.js"></script>
+<script src="data/stroke-data.js"></script>
 <script>
 "use strict";
 (function () {
@@ -547,7 +667,10 @@
   var PINYIN_LEVELS = window.LEVELS || {};
   var PINYIN_WORDS = window.WORDS_DB || {};
   var WORD_DB = window.WORD_DB || { l1: [], l2: [], l3: [] };
-  var APP_VERSION = '1.2.0';
+  var STROKE_DB = window.STROKE_DB || {};
+  var STROKE_POOL_RAW = window.STROKE_POOL || '';
+  var STROKE_LEVELS = window.STROKE_LEVELS || {};
+  var APP_VERSION = '2.2.0';
   // 开发调试：结算测试面板。效果确认后改为 false 即可隐藏首页入口。
   var DEV_PANEL = true;
   var CHEERS = {
@@ -576,6 +699,12 @@
     var total = Math.max(0, Math.round(ms / 1000));
     var m = Math.floor(total / 60), s = total % 60;
     return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function fmtLimit(ms) {
+    var total = Math.max(0, Math.round(ms / 1000));
+    var m = Math.floor(total / 60), s = total % 60;
+    if (!s) return m + ' 分钟';
+    return (m ? m + ' 分 ' : '') + s + ' 秒';
   }
   function fmtDate(ts) {
     var d = new Date(ts);
@@ -821,6 +950,52 @@
         correct: false
       };
     });
+  }
+  // ===== stroke data helpers =====
+  var STROKE_TOTAL = 10;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  // 一年级只保留 10 笔及以下的字；其余档位不设上限
+  var STROKE_MAX_STROKES = { g1: 10 };
+  var strokePoolCache = {};
+  function strokePool(levelKey) {
+    var key = levelKey || 'l1';
+    if (strokePoolCache[key]) return strokePoolCache[key];
+    var raw = STROKE_LEVELS[key];
+    if (typeof raw !== 'string' || !raw) raw = STROKE_POOL_RAW;
+    var maxStrokes = STROKE_MAX_STROKES[key] || 0;
+    var out = [], seen = {};
+    for (var i = 0; i < raw.length; i++) {
+      var ch = raw[i];
+      if (seen[ch]) continue;
+      var paths = STROKE_DB[ch];
+      if (!paths || !paths.length) continue;
+      if (maxStrokes && paths.length > maxStrokes) continue;
+      seen[ch] = 1;
+      out.push(ch);
+    }
+    strokePoolCache[key] = out;
+    return out;
+  }
+  function makeStrokeQuestion(ch) {
+    return {
+      char: ch,
+      strokes: STROKE_DB[ch].slice(),
+      userPicks: [],
+      answered: false,
+      correct: false
+    };
+  }
+  function generateStroke(levelKey) {
+    var pool = strokePool(levelKey);
+    return shuffle(pool).slice(0, STROKE_TOTAL).map(makeStrokeQuestion);
+  }
+  // 必须按标准笔顺逐笔点选，且与笔画的真实顺序一一对应
+  function isStrokeCorrect(q) {
+    if (!q || !q.userPicks || q.userPicks.length !== q.strokes.length) return false;
+    for (var i = 0; i < q.strokes.length; i++) {
+      if (q.userPicks[i] !== i) return false;
+    }
+    return true;
   }
   function fitPrompt(el, text) {
     var len = String(text || '').length;
@@ -1281,8 +1456,8 @@
   var SUBJECTS = {
     calc: {
       key: 'calc', name: '口算', icon: '1+2',
-      desc: '20 题 · 限时 10 分钟',
-      total: CALC_TOTAL, durationMs: 10 * 60 * 1000,
+      desc: '20 题 · 限时 2 分钟',
+      total: CALC_TOTAL, durationMs: 2 * 60 * 1000,
       historyKey: 'calcquiz_history',
       levels: CALC_LEVELS,
       generate: generateCalc,
@@ -1290,8 +1465,8 @@
     },
     pinyin: {
       key: 'pinyin', name: '拼音', icon: 'ā',
-      desc: '10 题 · 限时 10 分钟',
-      total: PINYIN_TOTAL, durationMs: 10 * 60 * 1000,
+      desc: '10 题 · 限时 2 分钟',
+      total: PINYIN_TOTAL, durationMs: 2 * 60 * 1000,
       historyKey: 'pinyinquiz_history',
       extraHint: ' · ü 请按 v 键',
       levels: [
@@ -1303,10 +1478,23 @@
       generate: generatePinyin,
       mount: mountPinyinPanel
     },
+    stroke: {
+      key: 'stroke', name: '笔顺', icon: '永',
+      desc: '10 题 · 限时 5 分钟',
+      total: STROKE_TOTAL, durationMs: 5 * 60 * 1000,
+      historyKey: 'strokequiz_history',
+      levels: [
+        { key: 'g1', label: '一年级', short: '一年级', sub: strokePool('g1').length + ' 字 · 10 笔以内' },
+        { key: 'g12', label: '一至二年级', short: '1-2 年级', sub: strokePool('g12').length + ' 字' },
+        { key: 'l1', label: '一至三年级', short: '1-3 年级', sub: strokePool('l1').length + ' 字' }
+      ],
+      generate: generateStroke,
+      mount: mountStrokePanel
+    },
     word: {
       key: 'word', name: '中译英', icon: 'A',
-      desc: '20 题 · 限时 10 分钟',
-      total: WORD_TOTAL, durationMs: 10 * 60 * 1000,
+      desc: '20 题 · 限时 1 分 30 秒',
+      total: WORD_TOTAL, durationMs: 90 * 1000,
       historyKey: 'wordquiz2_history',
       levels: [
         { key: 'l1', label: '小学低年级', short: '小学低年级', sub: '1-3 年级 · ' + WORD_DB.l1.length + ' 词' },
@@ -1317,7 +1505,7 @@
       mount: mountWordPanel
     }
   };
-  var SUBJECT_ORDER = ['calc', 'pinyin', 'word'];
+  var SUBJECT_ORDER = ['calc', 'pinyin', 'stroke', 'word'];
 
   // ===== app state =====
   var app = {
@@ -1485,7 +1673,7 @@
     app.levelKey = levelKey;
     setBar({ back: true, title: s.name, right: '' });
     $('ready-name').textContent = levelLabel(s, levelKey);
-    $('ready-hint').textContent = s.total + ' 道题 · 限时 ' + Math.round(s.durationMs / 60000) + ' 分钟' + (s.extraHint || '');
+    $('ready-hint').textContent = s.total + ' 道题 · 限时 ' + fmtLimit(s.durationMs) + (s.extraHint || '');
     showView('ready');
   }
 
@@ -1552,7 +1740,7 @@
     var s = SUBJECTS[app.subjectKey];
     stopTimer();
     app.questions = s.generate(app.levelKey);
-    app.questions.forEach(function (q) { q.answered = false; q.correct = false; });
+    app.questions.forEach(function (q) { q.answered = false; q.correct = false; q.userPicks = []; });
     app.idx = 0;
     app.startTime = 0;
     app.deadline = 0;
@@ -1618,6 +1806,7 @@
 
   function finishQuiz(timedOut) {
     if (app.view !== 'quiz') return;
+    closeConfirm(false);
     stopTimer();
     var s = SUBJECTS[app.subjectKey];
     var elapsed = Math.min(Math.max(0, Date.now() - app.startTime), s.durationMs);
@@ -1634,10 +1823,10 @@
   // ===== 开发调试：模拟结算 =====
   function previewResult(tier) {
     var cfg = {
-      perfect: { answeredCount: 20, correctCount: 20, timedOut: false, durationMs: 8 * 60000 + 32000 },
-      close: { answeredCount: 20, correctCount: 19, timedOut: false, durationMs: 8 * 60000 + 12000 },
-      oops: { answeredCount: 20, correctCount: 18, timedOut: false, durationMs: 8 * 60000 },
-      timeout: { answeredCount: 0, correctCount: 0, timedOut: true, durationMs: 10 * 60000 }
+      perfect: { answeredCount: 20, correctCount: 20, timedOut: false, durationMs: 1 * 60000 + 32000 },
+      close: { answeredCount: 20, correctCount: 19, timedOut: false, durationMs: 1 * 60000 + 12000 },
+      oops: { answeredCount: 20, correctCount: 18, timedOut: false, durationMs: 1 * 60000 },
+      timeout: { answeredCount: 0, correctCount: 0, timedOut: true, durationMs: 2 * 60000 }
     }[tier];
     if (!cfg) return;
     closeDevPanel();
@@ -2095,6 +2284,179 @@
     });
   }
 
+  // ===== stroke panel =====
+  function makeSvg() {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 1024 1024');
+    svg.setAttribute('aria-hidden', 'true');
+    return svg;
+  }
+  function strokeGroup() {
+    var g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('transform', 'translate(0,900) scale(1,-1)');
+    return g;
+  }
+  function appendPath(parent, d, cls) {
+    var p = document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('d', d);
+    if (cls) p.setAttribute('class', cls);
+    parent.appendChild(p);
+    return p;
+  }
+
+  function mountStrokePanel(root, opts) {
+    root.innerHTML =
+      '<div class="quiz-body stroke-body">' +
+        '<div class="stroke-char"></div>' +
+        '<div class="stroke-hint"></div>' +
+        '<div class="stroke-progress"></div>' +
+        '<div class="stroke-tiles"></div>' +
+        '<div class="stroke-actions">' +
+          '<button type="button" class="stroke-act" data-act="undo">撤销</button>' +
+          '<button type="button" class="stroke-act" data-act="clear">清空</button>' +
+          '<button type="button" class="btn stroke-submit">确认</button>' +
+        '</div>' +
+        '<div class="fb"></div>' +
+      '</div>';
+    var charEl = root.querySelector('.stroke-char');
+    var hintEl = root.querySelector('.stroke-hint');
+    var progressEl = root.querySelector('.stroke-progress');
+    var tilesEl = root.querySelector('.stroke-tiles');
+    var fbEl = root.querySelector('.fb');
+    var submitEl = root.querySelector('.stroke-submit');
+    var undoEl = root.querySelector('[data-act="undo"]');
+    var clearEl = root.querySelector('[data-act="clear"]');
+    var cur = null;
+    var bigPaths = [];
+    var tileEls = [];
+    var picks = [];
+    fbEl.hidden = !opts.review;
+
+    function update() {
+      if (!cur) return;
+      var n = cur.strokes.length;
+      for (var i = 0; i < bigPaths.length; i++) {
+        bigPaths[i].classList.toggle('picked', picks.indexOf(i) >= 0);
+      }
+      for (var t = 0; t < tileEls.length; t++) {
+        var idx = parseInt(tileEls[t].dataset.index, 10);
+        var pos = picks.indexOf(idx);
+        var picked = pos >= 0;
+        tileEls[t].classList.toggle('picked', picked);
+        tileEls[t].setAttribute('aria-pressed', picked ? 'true' : 'false');
+        tileEls[t].querySelector('.n').textContent = picked ? String(pos + 1) : '';
+      }
+      progressEl.textContent = '已选 ' + picks.length + ' / ' + n + ' 笔';
+      submitEl.disabled = picks.length !== n;
+      undoEl.disabled = picks.length === 0;
+      clearEl.disabled = picks.length === 0;
+      cur.userPicks = picks.slice();
+    }
+
+    function render(q) {
+      cur = q;
+      q.userPicks = [];
+      picks = [];
+      bigPaths = [];
+      tileEls = [];
+      charEl.innerHTML = '';
+      tilesEl.innerHTML = '';
+      tilesEl.classList.toggle('dense', q.strokes.length > 14);
+
+      var bigSvg = makeSvg();
+      bigSvg.classList.add('stroke-svg');
+      var bigG = strokeGroup();
+      bigSvg.appendChild(bigG);
+      q.strokes.forEach(function (d) { bigPaths.push(appendPath(bigG, d, 's')); });
+      charEl.appendChild(bigSvg);
+
+      hintEl.textContent = '按正确笔顺依次点击下方笔画（共 ' + q.strokes.length + ' 笔）';
+      fbEl.textContent = '';
+      fbEl.className = 'fb';
+
+      // 打乱卡片顺序；卡片内保留浅灰整字，方便辨认同一笔画的位置
+      shuffle(q.strokes.map(function (_, i) { return i; })).forEach(function (idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'stroke-tile';
+        btn.dataset.index = String(idx);
+        btn.setAttribute('aria-label', '选择这个笔画');
+        var svg = makeSvg();
+        var g = strokeGroup();
+        q.strokes.forEach(function (d, j) {
+          appendPath(g, d, j === idx ? 's-target' : 's-ghost');
+        });
+        svg.appendChild(g);
+        btn.appendChild(svg);
+        var badge = document.createElement('span');
+        badge.className = 'n';
+        btn.appendChild(badge);
+        btn.addEventListener('click', function () {
+          if (!cur) return;
+          var at = picks.indexOf(idx);
+          if (at >= 0) picks.splice(at, 1);
+          else if (picks.length < cur.strokes.length) picks.push(idx);
+          update();
+        });
+        tilesEl.appendChild(btn);
+        tileEls.push(btn);
+      });
+      update();
+    }
+
+    undoEl.addEventListener('click', function () { picks.pop(); update(); });
+    clearEl.addEventListener('click', function () { picks = []; update(); });
+    submitEl.addEventListener('click', function () {
+      if (!cur || picks.length !== cur.strokes.length) return;
+      opts.onSubmit(isStrokeCorrect(cur));
+    });
+
+    return {
+      load: function (q) { render(q); },
+      showWrong: function () {
+        if (!opts.review) return;
+        fbEl.textContent = '再想想';
+        fbEl.className = 'fb wrong';
+        if (tilesEl.animate) {
+          tilesEl.animate(
+            [{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }],
+            { duration: 200 }
+          );
+        }
+      },
+      showRight: function () {
+        if (!opts.review) return;
+        fbEl.textContent = '正确 ✓';
+        fbEl.className = 'fb right';
+      }
+    };
+  }
+
+  // ===== in-app confirm =====
+  var confirmCallback = null;
+  var confirmPrevFocus = null;
+  function askConfirm(message, onOk) {
+    confirmPrevFocus = document.activeElement;
+    $('confirm-text').textContent = message;
+    confirmCallback = onOk;
+    $('confirm-overlay').hidden = false;
+    setTimeout(function () {
+      if (!$('confirm-overlay').hidden) $('confirm-cancel').focus();
+    }, 0);
+  }
+  function closeConfirm(ok) {
+    var overlay = $('confirm-overlay');
+    if (overlay.hidden) return;
+    overlay.hidden = true;
+    var cb = confirmCallback;
+    confirmCallback = null;
+    if (confirmPrevFocus && typeof confirmPrevFocus.focus === 'function') {
+      try { confirmPrevFocus.focus(); } catch (e) {}
+    }
+    confirmPrevFocus = null;
+    if (ok && cb) cb();
+  }
+
   // ===== wire static controls =====
   $('start-btn').addEventListener('click', startQuiz);
   $('ready-back').addEventListener('click', function () { openLevels(app.subjectKey); });
@@ -2104,18 +2466,23 @@
   });
   $('r-review').addEventListener('click', startReview);
   $('clear-btn').addEventListener('click', function () {
-    if (confirm('确定清除全部历史记录吗？')) {
+    askConfirm('确定清除全部历史记录吗？', function () {
       clearHistory(SUBJECTS[app.subjectKey].historyKey);
       renderHistory();
-    }
+    });
   });
   $('nav-back').addEventListener('click', function () {
     if (endDevSim()) return;
     if (app.view === 'levels') goHome();
     else if (app.view === 'quiz') {
-      if (confirm('确定退出本次测试吗？当前进度不会保存。')) goHome();
+      askConfirm('确定退出本次测试吗？当前进度不会保存。', goHome);
     }
     else if (app.view === 'ready' || app.view === 'result') openLevels(app.subjectKey);
+  });
+  $('confirm-cancel').addEventListener('click', function () { closeConfirm(false); });
+  $('confirm-ok').addEventListener('click', function () { closeConfirm(true); });
+  $('confirm-overlay').addEventListener('click', function (e) {
+    if (e.target === this) closeConfirm(false);
   });
 
   // ===== dev test panel =====
@@ -2160,7 +2527,9 @@
     speechSynthesis.addEventListener('voiceschanged', refreshDevVoiceOptions);
   }
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !$('dev-overlay').hidden) closeDevPanel();
+    if (e.key !== 'Escape') return;
+    if (!$('confirm-overlay').hidden) { closeConfirm(false); return; }
+    if (!$('dev-overlay').hidden) closeDevPanel();
   });
 
   // ===== init =====
@@ -2181,6 +2550,16 @@
       makeQuestion: makePinyinQuestion, poolOf: pinyinPoolOf, DB: PINYIN_DB, LEVELS: PINYIN_LEVELS
     },
     word: { generate: generateWord, poolOf: wordPoolOf, formatPinyin: formatPinyin, DB: WORD_DB },
+    stroke: {
+      total: STROKE_TOTAL,
+      pool: strokePool,
+      levels: STROKE_LEVELS,
+      maxStrokes: STROKE_MAX_STROKES,
+      generate: generateStroke,
+      makeQuestion: makeStrokeQuestion,
+      isCorrect: isStrokeCorrect,
+      DB: STROKE_DB
+    },
     fireworks: {
       active: function () { return fw.running; },
       count: function () { return fw.parts.length; },

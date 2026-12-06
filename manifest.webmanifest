@@ -1,7 +1,7 @@
 {
   "name": "每日练习",
   "short_name": "练习",
-  "description": "口算、拼音、英语三科每日练习",
+  "description": "口算、拼音、笔顺、中译英四科每日练习",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
