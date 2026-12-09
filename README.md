@@ -33,7 +33,8 @@ DailyPractice/
 │   ├── pinyin-data.js         # 8105 字读音 + 4 档字表（来自 PinyinQuiz）
 │   ├── pinyin-words.js        # 汉字常见组词（来自 PinyinQuiz）
 │   ├── en-words.js            # 课标英语词汇表（来自 WordQuiz2）
-│   ├── stroke-data.js         # 一至三年级 2074 字的笔画路径 + 三档难度字表（约 3.6MB）
+│   ├── stroke-meta.js         # 笔顺字表元数据 + 分片清单（约 20KB）
+│   ├── stroke-db-1.js … -5.js # 笔顺笔画数据分片（各约 700KB，按需加载）
 │   └── STROKE_DATA_LICENSE.txt  # 笔画数据的 Arphic Public License
 ├── manifest.webmanifest       # PWA 元信息
 ├── sw.js                      # Service Worker（离线缓存）
@@ -45,7 +46,7 @@ DailyPractice/
 └── README.md
 ```
 
-数据文件通过 `<script src>` 加载，`file://` 双击打开也能正常使用；其中 `stroke-data.js` 约 3.6MB（HTTP 下 gzip 后约 1.6MB），首次加载会稍慢，之后由 Service Worker 缓存。PWA 相关能力（离线缓存、添加到主屏幕）需要 HTTP(S)。
+口算 / 拼音 / 英语数据通过 `<script src>` 在启动时加载；笔顺 `stroke-meta.js` 只是约 20KB 的字表元数据，3.6MB 笔画数据拆成 `stroke-db-1.js` … `-5.js`，进入笔顺时按需串行加载（首次需等待，之后由浏览器 / Service Worker 缓存）。`file://` 双击打开也能正常使用；PWA 相关能力（离线缓存、添加到主屏幕）需要 HTTP(S)。
 
 ## 本地预览
 
@@ -62,11 +63,12 @@ python3 -m http.server 8000
 1. 把整个 `DailyPractice/` 目录推到 GitHub 仓库，在 Settings → Pages 选择分支根目录。
 2. 用 Safari / Chrome 打开 GitHub Pages 链接，添加到主屏幕。
 3. **每次发版需同步更新 `index.html` 的 `APP_VERSION` 与 `sw.js` 的 `CACHE_VERSION`**（两者保持一致，如 `1.0.1` / `v1.0.1`），否则旧 Service Worker 会继续命中旧缓存。
-4. 新版本在用户下次启动时后台激活，再下一次启动生效。
+4. 笔顺数据由 `data/stroke-meta.js` + `data/stroke-db-1.js` … `-5.js` 组成，部署时请一起上传；旧的 `data/stroke-data.js` 可删除。
+5. 新版本在用户下次启动时后台激活，再下一次启动生效；如果手机上仍显示旧版，完全关闭应用后重开两次。
 
 ## 版本管理
 
-当前版本 **2.2.0**，显示在首页右下角，定义于 [index.html](index.html) 的 `APP_VERSION`。
+当前版本 **2.2.1**，显示在首页右下角，定义于 [index.html](index.html) 的 `APP_VERSION`。
 
 版本号遵循 Semantic Versioning，完整规则见 [Changelog.md](Changelog.md)：
 
@@ -74,7 +76,7 @@ python3 -m http.server 8000
 - **MINOR**：功能变化。
 - **MAJOR**：仅在明确要求时更新。
 
-每次改动按上述规则确定新版本号，然后同步更新 `APP_VERSION`、`CACHE_VERSION`，并在 Changelog 记录改动。同一版本内的小迭代可用 `v2.2.0-2` 形式的缓存版本强制刷新，界面版本保持不变。
+每次改动按上述规则确定新版本号，然后同步更新 `APP_VERSION`、`CACHE_VERSION`，并在 Changelog 记录改动。同一版本内的小迭代可用 `v2.2.1-2` 形式的缓存版本强制刷新，界面版本保持不变。
 
 ### 开发测试面板
 
@@ -83,7 +85,7 @@ python3 -m http.server 8000
 ## 数据与旧版兼容
 
 - 拼音数据由 PinyinQuiz 原样复制；英语词汇由 WordQuiz2 原样复制。更新数据时覆盖对应文件并自增缓存版本。
-- 笔顺字库：部编版小学语文一至三年级生字表（[字帖365](https://tianzige365.com/shengzi/index.html) 公开整理）与项目原有一二年级字表（`PINYIN_LEVELS.l1`）合并去重，共 2074 字；按年级拆成三档：一年级 467 字（只保留 10 笔及以下）、一至二年级 1897 字、一至三年级 2074 字。笔画路径来自 Make Me a Hanzi / `hanzi-writer-data` 2.0.1，按 Arphic Public License 分发，许可证见 `data/STROKE_DATA_LICENSE.txt`。更新笔画数据时覆盖 `data/stroke-data.js`，保留 `window.STROKE_POOL`、`window.STROKE_LEVELS` 与 `window.STROKE_DB` 三个全局变量结构即可。
+- 笔顺字库：部编版小学语文一至三年级生字表（[字帖365](https://tianzige365.com/shengzi/index.html) 公开整理）与项目原有一二年级字表（`PINYIN_LEVELS.l1`）合并去重，共 2074 字；按年级拆成三档：一年级 467 字（只保留 10 笔及以下）、一至二年级 1897 字、一至三年级 2074 字。笔画路径来自 Make Me a Hanzi / `hanzi-writer-data` 2.0.1，按 Arphic Public License 分发，许可证见 `data/STROKE_DATA_LICENSE.txt`。更新笔画数据时同时覆盖 `data/stroke-meta.js`（字表元数据与 `window.STROKE_DB_FILES` 分片清单）和 `data/stroke-db-*.js`（各分片向 `window.STROKE_DB` 合并自己的字）。
 - 历史记录 key：`calcquiz_history`、`pinyinquiz_history`、`strokequiz_history`、`wordquiz2_history`。其中 `calcquiz_history`、`pinyinquiz_history`、`wordquiz2_history` 与旧应用相同，部署在同一 GitHub Pages 域名下时旧记录会自动显示；`strokequiz_history` 为 2.0.0 新增。旧口算记录使用 `difficulty` 字段，新版读取时兼容 `level || difficulty`。
 - 原三个目录（CalcQuiz / PinyinQuiz / WordQuiz2）保持不动，可继续独立使用。
 

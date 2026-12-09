@@ -1,7 +1,9 @@
 // 每日练习 — Service Worker
 // 策略:app shell 用 cache-first;离线时直接走缓存,在线时后台更新。
 // CACHE_VERSION 与 index.html 的 APP_VERSION 保持一致;发版时一起更新。
-const CACHE_VERSION = 'v2.2.0';
+// 笔顺笔画分片 data/stroke-db-*.js 体积较大，不预缓存；首次进入笔顺时按需加载，
+// 由 fetch 处理器在响应成功后写入运行时缓存。
+const CACHE_VERSION = 'v2.2.1';
 const CACHE_NAME = `daily-practice-${CACHE_VERSION}`;
 const APP_SHELL = [
   './',
@@ -9,7 +11,7 @@ const APP_SHELL = [
   './data/pinyin-data.js',
   './data/pinyin-words.js',
   './data/en-words.js',
-  './data/stroke-data.js',
+  './data/stroke-meta.js',
   './data/STROKE_DATA_LICENSE.txt',
   './全对.m4a',
   './错一道.m4a',
