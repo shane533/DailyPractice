@@ -12,6 +12,16 @@
 2. `sw.js` 中的 `CACHE_VERSION`（保持与 `APP_VERSION` 一致，用于刷新离线缓存）
 3. 本文件的版本记录
 
+## [2.2.2] - 2026-12-09
+
+### 修复
+
+- 修复部分移动网络 / 无 VPN 环境下笔顺分片加载失败的问题：约 700KB 的分片在 iPad 直连 GitHub Pages 时会被中断，而 150–180KB 的拼音 / 英语数据可正常加载。
+- 笔画分片从 5 个约 700KB 调整为约 36 个约 100KB（gzip 约 45KB），每个分片失败自动重试 3 次。
+- 加载过程显示「已加载 x/36」进度；失败时显示具体分片文件（如 `stroke-db-v2-12.js`）和已加载进度。
+- 元数据改用 `data/stroke-manifest.js`，分片改用 `data/stroke-db-v2-*.js` 新文件名，避开 GitHub Pages 对旧 700KB 分片的缓存；旧 `stroke-meta.js` / `stroke-db-1..5.js` 可删除。
+- Service Worker 缓存版本更新为 `v2.2.2`。
+
 ## [2.2.1] - 2026-12-08
 
 ### 修复

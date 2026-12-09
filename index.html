@@ -659,7 +659,7 @@
 <script src="data/pinyin-data.js"></script>
 <script src="data/pinyin-words.js"></script>
 <script src="data/en-words.js"></script>
-<script src="data/stroke-meta.js"></script>
+<script src="data/stroke-manifest.js"></script>
 <script>
 "use strict";
 (function () {
@@ -671,7 +671,7 @@
   var STROKE_POOL_RAW = window.STROKE_POOL || '';
   var STROKE_LEVELS = window.STROKE_LEVELS || {};
   var STROKE_DB_FILES = window.STROKE_DB_FILES || [];
-  var APP_VERSION = '2.2.1';
+  var APP_VERSION = '2.2.2';
   // 开发调试：结算测试面板。效果确认后改为 false 即可隐藏首页入口。
   var DEV_PANEL = true;
   var CHEERS = {
@@ -957,15 +957,16 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
   // 一年级只保留 10 笔及以下的字；其余档位不设上限
   var STROKE_MAX_STROKES = { g1: 10 };
-  var STROKE_LOAD_TIMEOUT = 30000;
-  var strokeDataState = { ready: false, loading: false, error: '', promise: null };
+  var STROKE_LOAD_TIMEOUT = 10000;
+  var STROKE_LOAD_RETRIES = 3;
+  var strokeDataState = { ready: false, loading: false, error: '', errorFile: '', promise: null, done: 0, total: 0 };
   var strokePoolCache = {};
   // 难度页字数直接读元数据，不依赖笔画分片是否加载完成
   function strokePoolSize(levelKey) {
     var raw = STROKE_LEVELS[levelKey];
     return typeof raw === 'string' ? raw.length : 0;
   }
-  function loadStrokeScript(file) {
+  function loadStrokeScriptOnce(file) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       var done = false;
@@ -992,9 +993,22 @@
       document.head.appendChild(s);
     });
   }
+  function loadStrokeScript(file) {
+    var attempt = 0;
+    function run() {
+      attempt++;
+      return loadStrokeScriptOnce(file).catch(function (err) {
+        if (attempt >= STROKE_LOAD_RETRIES) throw err;
+        return new Promise(function (resolve) { setTimeout(resolve, 300 * attempt); }).then(run);
+      });
+    }
+    return run();
+  }
   function loadStrokePartsSequential(i) {
     if (i >= STROKE_DB_FILES.length) return Promise.resolve();
     return loadStrokeScript(STROKE_DB_FILES[i]).then(function () {
+      strokeDataState.done = i + 1;
+      syncStrokeLoadUI();
       return loadStrokePartsSequential(i + 1);
     });
   }
@@ -1002,30 +1016,38 @@
     if (strokeDataState.ready) return Promise.resolve(STROKE_DB);
     if (strokeDataState.promise) return strokeDataState.promise;
     if (!STROKE_DB_FILES.length && Object.keys(STROKE_DB).length) {
-      // 兼容旧版单文件数据（升级到 2.2.1 的过渡期）
+      // 兼容旧版单文件数据（2.2.0 及更早）
       strokeDataState.ready = true;
       return Promise.resolve(STROKE_DB);
     }
     if (!STROKE_DB_FILES.length) {
       strokeDataState.error = '字库信息未加载';
+      strokeDataState.errorFile = '';
       strokeDataState.loading = false;
       syncStrokeLoadUI();
       return Promise.reject(new Error(strokeDataState.error));
     }
     strokeDataState.loading = true;
     strokeDataState.error = '';
+    strokeDataState.errorFile = '';
+    strokeDataState.done = 0;
+    strokeDataState.total = STROKE_DB_FILES.length;
     syncStrokeLoadUI();
     var p = loadStrokePartsSequential(0).then(function () {
       if (!Object.keys(STROKE_DB).length) throw new Error('stroke data empty');
       strokeDataState.ready = true;
       strokeDataState.loading = false;
+      strokeDataState.done = strokeDataState.total;
       strokePoolCache = {};
       syncStrokeLoadUI();
       return STROKE_DB;
     }).catch(function (err) {
+      var msg = String((err && err.message) || '');
+      var m = msg.match(/stroke-db[\w.-]*\.js/);
       strokeDataState.ready = false;
       strokeDataState.loading = false;
       strokeDataState.error = '字库加载失败';
+      strokeDataState.errorFile = m ? m[0] : '';
       strokeDataState.promise = null;
       syncStrokeLoadUI();
       throw err;
@@ -1691,8 +1713,12 @@
   // ===== levels =====
   function strokeLoadHint() {
     if (strokeDataState.ready) return '';
-    if (strokeDataState.error) return ' · 字库加载失败';
-    if (strokeDataState.loading) return ' · 字库加载中…';
+    if (strokeDataState.error) {
+      return ' · 字库加载失败' + (strokeDataState.errorFile ? '（' + strokeDataState.errorFile + '）' : '');
+    }
+    if (strokeDataState.loading) {
+      return ' · 字库加载中… ' + (strokeDataState.done || 0) + '/' + (strokeDataState.total || STROKE_DB_FILES.length);
+    }
     return '';
   }
   function syncStrokeReadyUI() {
@@ -1715,12 +1741,14 @@
     if (strokeDataState.error) {
       btn.disabled = false;
       btn.textContent = '重试加载';
-      hint.textContent = '字库加载失败，请检查网络后重试';
+      var detail = strokeDataState.errorFile ? '（' + strokeDataState.errorFile + '）' : '';
+      var progress = strokeDataState.total ? '，已加载 ' + strokeDataState.done + '/' + strokeDataState.total : '';
+      hint.textContent = '字库加载失败' + detail + progress + '，请检查网络后重试';
       return;
     }
     btn.disabled = true;
     btn.textContent = '字库加载中…';
-    hint.textContent = '正在加载字库，请稍候…';
+    hint.textContent = '正在加载字库… ' + (strokeDataState.done || 0) + '/' + (strokeDataState.total || STROKE_DB_FILES.length);
   }
   function syncStrokeLoadUI() {
     if (app.subjectKey !== 'stroke') return;
@@ -2602,6 +2630,7 @@
       if (strokeDataState.error) {
         strokeDataState.promise = null;
         strokeDataState.error = '';
+        strokeDataState.errorFile = '';
         syncStrokeReadyUI();
         ensureStrokeData().catch(function () {});
       }
@@ -2711,6 +2740,7 @@
       ready: function () { return strokeDataState.ready; },
       loading: function () { return strokeDataState.loading; },
       error: function () { return strokeDataState.error; },
+      progress: function () { return { done: strokeDataState.done, total: strokeDataState.total }; },
       generate: generateStroke,
       makeQuestion: makeStrokeQuestion,
       isCorrect: isStrokeCorrect,
